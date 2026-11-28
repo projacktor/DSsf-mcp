@@ -1,5 +1,6 @@
 """Expose DeepSeek's standalone web APIs over MCP stdio."""
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -77,3 +78,12 @@ def make_server(*, transport: httpx.AsyncBaseTransport | None = None) -> MCPServ
 
 def main() -> None:
     make_server().run(transport="stdio")
+
+
+def main_http() -> None:
+    """Serve the same two tools over Streamable HTTP for container deployments."""
+    make_server().run(
+        transport="streamable-http",
+        host=os.environ.get("DS_MCP_HOST", "0.0.0.0"),
+        port=int(os.environ.get("DS_MCP_PORT", "8000")),
+    )
