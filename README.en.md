@@ -47,6 +47,49 @@ mcp_servers:
 
 After connecting, open a new client session and check that it sees `search` and `fetch` (the client may prefix names with the server name). [Hermes MCP configuration reference](https://hermes-agent.nousresearch.com/docs/reference/mcp-config-reference).
 
+## Docker Compose: one key on the server, clients without keys
+
+An alternative to the local stdio process: the server runs in a container over Streamable HTTP, `DEEPSEEK_API_KEY` is set once in `.env` next to `docker-compose.yml` and is not distributed to clients.
+
+```sh
+cp .env.example .env   # put in your DEEPSEEK_API_KEY
+docker compose up -d --build
+```
+
+The server is published on `127.0.0.1:8787`; the interface and port are changed by `DS_MCP_BIND` and `DS_MCP_PUBLISHED_PORT` in `.env`. The server authenticates no MCP clients, so publishing it on `0.0.0.0` makes sense only behind your own TLS and authentication — otherwise port access equals access to your balance.
+
+A client with an `mcpServers` config connects by URL without a key:
+
+```json
+{
+  "mcpServers": {
+    "deepseek-web": {
+      "type": "remote",
+      "url": "http://127.0.0.1:8787/mcp"
+    }
+  }
+}
+```
+
+For OpenCode (`opencode.json`), the same with OAuth explicitly disabled:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "deepseek-web": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8787/mcp",
+        "oauth": false
+      }
+    }
+  }
+}
+```
+
+Stopping and updating: `docker compose down`; rebuild after code changes with `docker compose up -d --build`. A no-key run is impossible: compose refuses to start without `DEEPSEEK_API_KEY`.
+
 ## Tool contract
 
 | Tool | MCP arguments | Result |
