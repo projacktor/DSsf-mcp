@@ -1,0 +1,31 @@
+name: ds-search-mcp
+
+services:
+  ds-search-mcp:
+    build: .
+    image: ds-search-mcp:local
+    container_name: ds-search-mcp
+    restart: unless-stopped
+    environment:
+      DS_MCP_HOST: 0.0.0.0
+      DS_MCP_PORT: 8000
+      # Compose interpolates from the project .env and refuses to start without the key:
+      # one DeepSeek key serves every MCP client connecting to this server.
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?copy .env.example to .env and set DEEPSEEK_API_KEY}
+    ports:
+      # Loopback by default: the key behind this server spends real money and the
+      # server authenticates no clients. Publish on 0.0.0.0 only behind your own auth.
+      - "${DS_MCP_BIND:-127.0.0.1}:${DS_MCP_PUBLISHED_PORT:-8787}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  default:
+    # Explicit subnet: some daemons exhaust their predefined address pools.
+    ipam:
+      config:
+        - subnet: ${DS_MCP_NETWORK_SUBNET:-172.29.0.0/24}
